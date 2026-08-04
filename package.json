@@ -9,7 +9,7 @@
     "set-client-id": "node set-client-id.js"
   },
   "devDependencies": {
-    "lerna": "^6.4.1",
-    "npm-check-updates": "^16.7.4"
+    "lerna": "^10.0.0",
+    "npm-check-updates": "^23.0.1"
   }
 }
