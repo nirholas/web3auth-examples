@@ -2,14 +2,19 @@
   "name": "root",
   "private": true,
   "scripts": {
-    "update-web3auth": "lerna exec --concurrency 1 -- 'ncu -u @web3auth/* && npm install'",
-    "update-web3auth-alpha": "lerna exec --concurrency 1 -- 'ncu -u @web3auth/* --target @next'",
+    "update-web3auth": "lerna exec --concurrency 1 -- 'ncu -u @web3auth/* && npm ci'",
+    "update-web3auth-alpha": "lerna exec --concurrency 1 -- 'ncu -u @web3auth/* --target @next && npm install --legacy-peer-deps'",
     "install-all": "lerna exec --concurrency 1 -- 'npm install'",
     "build-all": "lerna exec --concurrency 1 -- 'npm run build'",
-    "set-client-id": "node set-client-id.js"
+    "set-client-id": "node set-client-id.js",
+    "test:v11": "node test-harness/run-all.mjs"
   },
   "devDependencies": {
     "lerna": "^10.0.0",
     "npm-check-updates": "^23.0.1"
+  },
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
   }
 }
