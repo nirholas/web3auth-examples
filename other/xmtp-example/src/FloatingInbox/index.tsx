@@ -1,5 +1,5 @@
 import Home from "./Home";
-import { XMTPProvider } from "@xmtp/react-sdk";
+import { XmtpProvider } from "./xmtp";
 import { Signer } from "ethers";
 
 interface FloatingInboxProps {
@@ -18,7 +18,7 @@ export function FloatingInbox({
   isConsent = false,
 }: FloatingInboxProps): JSX.Element {
   return (
-    <XMTPProvider>
+    <XmtpProvider>
       <Home
         isPWA={isPWA}
         wallet={wallet}
@@ -26,6 +26,6 @@ export function FloatingInbox({
         isConsent={isConsent}
         isContained={isContained}
       />
-    </XMTPProvider>
+    </XmtpProvider>
   );
 }

@@ -1,13 +1,12 @@
 import React from "react";
-import { useClient, ContentTypeId, DecodedMessage } from "@xmtp/react-sdk";
+import { XmtpMessage, useClient } from "./xmtp";
 
 interface MessageItemProps {
-  message: DecodedMessage;
-  senderAddress: string;
+  message: XmtpMessage;
   isPWA?: boolean;
 }
 
-const MessageItem: React.FC<MessageItemProps> = ({ message, senderAddress, isPWA = false }) => {
+const MessageItem: React.FC<MessageItemProps> = ({ message, isPWA = false }) => {
   const { client } = useClient();
   const styles: { [key: string]: React.CSSProperties } = {
     messageContent: {
@@ -63,26 +62,21 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, senderAddress, isPWA
     );
   };
 
-  const renderMessage = (message: DecodedMessage) => {
-    const contentType = message.contentType;
-    const codec = client?.codecFor(contentType);
-    console.log("codec", codec);
-    let content: string | undefined = message.content as string;
-    if (!codec) {
-      /*Not supported content type*/
-      if (message?.contentFallback !== undefined)
-        content = message?.contentFallback;
-      else return null;
-    }
+  const renderMessage = (message: XmtpMessage) => {
+    // Text messages carry a string. Any other content type is shown through
+    // its fallback text, and skipped when it has none.
+    const content =
+      typeof message.content === "string" ? message.content : message.fallback;
+    if (content === undefined) return null;
     return (
       <div style={styles.messageContent}>
         <div style={styles.renderedMessage}>{content}</div>
-        {renderFooter(message.sent)}
+        {renderFooter(message.sentAt)}
       </div>
     );
   };
 
-  const isSender = senderAddress === client?.address;
+  const isSender = message.senderInboxId === client?.inboxId;
 
   const MessageComponent = isSender ? "li" : "li";
 

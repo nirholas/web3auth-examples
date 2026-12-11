@@ -1,13 +1,19 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { MessageContainer } from "./MessageContainer";
-import { useCanMessage, useClient } from "@xmtp/react-sdk";
+import {
+  NEW_CONVERSATION,
+  SelectedConversation,
+  getClientAddress,
+  useCanMessage,
+  useClient,
+} from "./xmtp";
 import { ListConversations } from "./ListConversations";
 import { ethers } from "ethers";
 import { NewConversation } from "./NewConversation";
 
 interface ConversationContainerProps {
-  selectedConversation: any;
-  setSelectedConversation: (conversation: any) => void;
+  selectedConversation: SelectedConversation;
+  setSelectedConversation: (conversation: SelectedConversation) => void;
   isPWA?: boolean;
   isConsent?: boolean;
   isContained?: boolean;
@@ -99,11 +105,19 @@ export const ConversationContainer: React.FC<ConversationContainerProps> = ({
 
   const processEthereumAddress = async (address: string) => {
     setPeerAddress(address);
-    if (address === client?.address) {
+    if (address.toLowerCase() === getClientAddress(client)) {
       setMessage("No self messaging allowed");
       setCreateNew(false);
     } else {
-      const canMessageStatus = await client?.canMessage(address);
+      let canMessageStatus = false;
+      try {
+        canMessageStatus = await canMessage(address);
+      } catch (error) {
+        console.error(error);
+        setMessage("Could not check the XMTP network, try again");
+        setCreateNew(false);
+        return;
+      }
       if (canMessageStatus) {
         setPeerAddress(address);
         setMessage("Address is on the network ✅");
@@ -148,7 +162,7 @@ export const ConversationContainer: React.FC<ConversationContainerProps> = ({
               <button
                 style={styles.createNewButton}
                 onClick={() => {
-                  setSelectedConversation({ messages: [] });
+                  setSelectedConversation(NEW_CONVERSATION);
                 }}
               >
                 Create new conversation
@@ -159,7 +173,7 @@ export const ConversationContainer: React.FC<ConversationContainerProps> = ({
       )}
       {selectedConversation && (
         <>
-          {selectedConversation.id ? (
+          {selectedConversation !== NEW_CONVERSATION ? (
             <MessageContainer
               isPWA={isPWA}
               isContained={isContained}

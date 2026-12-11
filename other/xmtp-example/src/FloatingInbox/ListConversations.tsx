@@ -1,14 +1,14 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useEffect } from "react";
 import {
-  useConversations,
-  useStreamConversations,
+  ConversationEntry,
+  getClientAddress,
   useClient,
-  Conversation,
-} from "@xmtp/react-sdk";
+  useConversations,
+} from "./xmtp";
 
 interface ListConversationsProps {
   searchTerm: string;
-  selectConversation: (conversation: Conversation) => void;
+  selectConversation: (conversation: ConversationEntry) => void;
   onConversationFound: (found: boolean) => void;
   isPWA?: boolean;
   isConsent?: boolean;
@@ -22,8 +22,7 @@ export const ListConversations: React.FC<ListConversationsProps> = ({
   isConsent = false,
 }) => {
   const { client } = useClient();
-  const { conversations } = useConversations();
-  const [streamedConversations, setStreamedConversations] = useState<Conversation[]>([]);
+  const { conversations, isLoading, error } = useConversations();
 
   const styles: { [key: string]: React.CSSProperties } = {
     conversationListItem: {
@@ -71,10 +70,10 @@ export const ListConversations: React.FC<ListConversationsProps> = ({
 
   const filteredConversations = conversations.filter(
     (conversation) =>
-      conversation?.peerAddress
+      conversation.peerAddress
         .toLowerCase()
         .includes(searchTerm.toLowerCase()) &&
-      conversation?.peerAddress !== client?.address
+      conversation.peerAddress.toLowerCase() !== getClientAddress(client)
   );
 
   useEffect(() => {
@@ -83,20 +82,18 @@ export const ListConversations: React.FC<ListConversationsProps> = ({
     }
   }, [filteredConversations, onConversationFound]);
 
-  const onConversation = useCallback((conversation: Conversation) => {
-    setStreamedConversations((prev) => [...prev, conversation]);
-  }, []);
-
-  const { error } = useStreamConversations({ onConversation });
-
   return (
     <>
-      {filteredConversations.map((conversation, index) => (
+      {isLoading && conversations.length === 0 && (
+        <small>Loading conversations...</small>
+      )}
+      {error && <small>Could not load conversations: {error.message}</small>}
+      {filteredConversations.map((conversation) => (
         <li
-          key={index}
+          key={conversation.id}
           style={styles.conversationListItem}
           onClick={() => {
-            selectConversation(conversation as any);
+            selectConversation(conversation);
           }}
         >
           <div style={styles.conversationDetails}>

@@ -1,9 +1,9 @@
 import React, { useCallback } from "react";
 import { MessageInput } from "./MessageInput";
-import { useStartConversation, CachedConversation } from "@xmtp/react-sdk";
+import { ConversationEntry, useStartConversation } from "./xmtp";
 
 interface NewConversationProps {
-  selectConversation: (conversation: CachedConversation) => void;
+  selectConversation: (conversation: ConversationEntry) => void;
   peerAddress: string;
   isPWA?: boolean;
 }
@@ -30,9 +30,11 @@ export const NewConversation: React.FC<NewConversationProps> = ({ selectConversa
         alert("No peer address provided");
         return;
       }
-      const newConversation = await startConversation(peerAddress, message);
-      if (newConversation?.cachedConversation) {
-        selectConversation(newConversation.cachedConversation);
+      try {
+        selectConversation(await startConversation(peerAddress, message));
+      } catch (error) {
+        console.error(error);
+        alert("Could not start the conversation, please try again");
       }
     },
     [peerAddress, startConversation, selectConversation]

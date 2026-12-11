@@ -1,18 +1,10 @@
 import React, { useRef, useEffect } from "react";
 import { MessageInput } from "./MessageInput";
-import {
-  useMessages,
-  useSendMessage,
-  useStreamMessages,
-  useClient,
-  Conversation,
-  DecodedMessage,
-  Client,
-} from "@xmtp/react-sdk";
+import { ConversationEntry, useMessages } from "./xmtp";
 import MessageItem from "./MessageItem";
 
 interface MessageContainerProps {
-  conversation: Conversation;
+  conversation: ConversationEntry;
   isPWA?: boolean;
   isContained?: boolean;
 }
@@ -24,8 +16,7 @@ export const MessageContainer: React.FC<MessageContainerProps> = ({
 }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const { client } = useClient();
-  const { messages, isLoading } = useMessages(conversation as any);
+  const { messages, isLoading, error, sendMessage } = useMessages(conversation);
 
   const styles: { [key: string]: React.CSSProperties } = {
     messagesContainer: {
@@ -50,16 +41,16 @@ export const MessageContainer: React.FC<MessageContainerProps> = ({
     },
   };
 
-  useStreamMessages(conversation as any);
-  const { sendMessage } = useSendMessage();
-
   const handleSendMessage = async (newMessage: string) => {
     if (!newMessage.trim()) {
       alert("empty message");
       return;
     }
-    if (conversation && conversation.peerAddress) {
-      await sendMessage(conversation as any, newMessage);
+    try {
+      await sendMessage(newMessage);
+    } catch (sendError) {
+      console.error(sendError);
+      alert("Could not send the message, please try again");
     }
   };
 
@@ -72,19 +63,20 @@ export const MessageContainer: React.FC<MessageContainerProps> = ({
     <div style={styles.messagesContainer}>
       {isLoading ? (
         <small style={styles.loadingText}>Loading messages...</small>
+      ) : error && messages.length === 0 ? (
+        <small style={styles.loadingText}>
+          Could not load messages: {error.message}
+        </small>
       ) : (
         <>
           <ul style={styles.messagesList}>
-            {messages.slice().map((message: any) => {
-              return (
-                <MessageItem
-                  isPWA={isPWA}
-                  key={message.id}
-                  message={message}
-                  senderAddress={message.senderAddress}
-                />
-              );
-            })}
+            {messages.map((message) => (
+              <MessageItem
+                isPWA={isPWA}
+                key={message.id}
+                message={message}
+              />
+            ))}
             <div ref={messagesEndRef} />
           </ul>
           <MessageInput

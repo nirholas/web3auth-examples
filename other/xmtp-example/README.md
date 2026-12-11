@@ -35,7 +35,13 @@ Edit `.env`:
 VITE_WEB3AUTH_CLIENT_ID=YOUR_CLIENT_ID
 ```
 
-Optional — the app reads `process.env.REACT_APP_XMTP_ENV` for the XMTP network (defaults to `production` if unset). In a Vite project, `.env` variables require a `VITE_` prefix to be exposed; this example relies on the default unless you configure env passthrough.
+Optional: set `VITE_XMTP_ENV` to choose the XMTP network (`production` by default, or `dev`, `local`, `testnet`, `mainnet`).
+
+```
+VITE_XMTP_ENV=dev
+```
+
+The inbox uses [`@xmtp/browser-sdk`](https://github.com/xmtp/xmtp-js/tree/main/sdks/browser-sdk), which stores its local database in the browser's origin private file system. Only one tab can hold that database at a time, so do not open the app in several tabs of the same browser profile.
 
 ### 4. Run the application
 

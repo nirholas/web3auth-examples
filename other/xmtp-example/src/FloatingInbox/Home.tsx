@@ -1,12 +1,10 @@
-import { Buffer } from "buffer";
 import React, { useState, useEffect } from "react";
 import { ethers, Signer } from "ethers";
-import { Client, useClient } from "@xmtp/react-sdk";
 import { ConversationContainer } from "./ConversationContainer";
+import { SelectedConversation, useClient } from "./xmtp";
 
 interface HomeProps {
   wallet: Signer;
-  env?: string;
   isPWA?: boolean;
   onLogout?: () => void;
   isContained?: boolean;
@@ -15,7 +13,6 @@ interface HomeProps {
 
 export default function Home({
   wallet,
-  env,
   isPWA = false,
   onLogout,
   isContained = false,
@@ -42,9 +39,8 @@ export default function Home({
   }, []);
 
   const { client, error, isLoading, initialize, disconnect } = useClient();
-  const [loading, setLoading] = useState<boolean>(false);
-
-  const [selectedConversation, setSelectedConversation] = useState<any>(null);
+  const [selectedConversation, setSelectedConversation] =
+    useState<SelectedConversation>(null);
   const [signer, setSigner] = useState<Signer | undefined>();
 
   const styles: { [key: string]: React.CSSProperties } = {
@@ -158,8 +154,8 @@ export default function Home({
     if (client && !isOnNetwork) {
       setIsOnNetwork(true);
     }
-    if (signer && isOnNetwork) {
-      initXmtpWithKeys();
+    if (signer && isOnNetwork && !client && !isLoading) {
+      initXmtp();
     }
   }, [wallet, signer, client]);
 
@@ -179,22 +175,6 @@ export default function Home({
     }
   };
 
-  const getAddress = async (signer: Signer): Promise<string | null> => {
-    try {
-      if (signer && typeof signer.getAddress === "function") {
-        return await signer.getAddress();
-      }
-      if (signer && typeof (signer as any).getAddresses === "function") {
-        //viem
-        const [address] = await (signer as any).getAddresses();
-        return address;
-      }
-      return null;
-    } catch (e) {
-      console.log(e);
-      return null;
-    }
-  };
   const [isWalletCreated, setIsWalletCreated] = useState<boolean>(false);
 
   const createNewWallet = async (): Promise<void> => {
@@ -204,22 +184,9 @@ export default function Home({
     setIsConnected(true);
     setIsWalletCreated(true);
   };
-  const initXmtpWithKeys = async (): Promise<void> => {
-    const options = { env: env ? env : getEnv() };
-    const address = await getAddress(signer as Signer);
-    if (!address) return;
-    let keys = loadKeys(address);
-    if (!keys) {
-      keys = await Client.getKeys(signer as Signer, {
-        ...options,
-        skipContactPublishing: true,
-        persistConversations: false,
-        env: options.env as "local" | "dev" | "production" | undefined,
-      });
-      storeKeys(address, keys);
-    }
-    setLoading(true);
-    await initialize({ keys, options: { ...options, env: options.env as "local" | "dev" | "production" | undefined }, signer: signer as Signer });
+  const initXmtp = async (): Promise<void> => {
+    if (!signer) return;
+    await initialize(signer);
   };
 
   const openWidget = (): void => {
@@ -238,9 +205,6 @@ export default function Home({
   }
   const handleLogout = async (): Promise<void> => {
     setIsConnected(false);
-    const address = await getAddress(signer as Signer);
-    if (address) wipeKeys(address);
-    console.log("wipe", address);
     setSigner(undefined);
     setIsOnNetwork(false);
     await disconnect();
@@ -305,11 +269,20 @@ export default function Home({
                 </div>
               </div>
             )}
-            {isConnected && !isOnNetwork && (
+            {isConnected && !client && (
               <div style={styles.xmtpContainer}>
-                <button style={styles.btnXmtp} onClick={initXmtpWithKeys}>
-                  Connect to XMTP
+                <button
+                  style={styles.btnXmtp}
+                  onClick={initXmtp}
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Connecting to XMTP..." : "Connect to XMTP"}
                 </button>
+                {error && (
+                  <small style={styles.label}>
+                    Could not connect to XMTP: {error.message}
+                  </small>
+                )}
                 {isWalletCreated && signer && 'address' in signer && (
                   <button style={styles.label}>
                     Your address: {signer.address?.toString()}
@@ -332,31 +305,3 @@ export default function Home({
     </>
   );
 }
-
-const ENCODING = "binary";
-
-export const getEnv = (): string => {
-  // "dev" | "production" | "local"
-  return typeof process !== 'undefined' && process.env.REACT_APP_XMTP_ENV
-    ? process.env.REACT_APP_XMTP_ENV
-    : "production";
-};
-export const buildLocalStorageKey = (walletAddress: string): string => {
-  return walletAddress ? `xmtp:${getEnv()}:keys:${walletAddress}` : "";
-};
-
-export const loadKeys = (walletAddress: string): Uint8Array | null => {
-  const val = localStorage.getItem(buildLocalStorageKey(walletAddress));
-  return val ? Buffer.from(val, ENCODING) : null;
-};
-
-export const storeKeys = (walletAddress: string, keys: Uint8Array): void => {
-  localStorage.setItem(
-    buildLocalStorageKey(walletAddress),
-    Buffer.from(keys).toString(ENCODING)
-  );
-};
-
-export const wipeKeys = (walletAddress: string): void => {
-  localStorage.removeItem(buildLocalStorageKey(walletAddress));
-};
