@@ -4,7 +4,7 @@ import { Keypair, Connection } from "@solana/web3.js";
 import { IProvider, getED25519Key } from "@web3auth/modal";
 import nacl from "tweetnacl";
 
-function getSolanaKeypair(ethPrivateKey: string): Keypair {
+async function getSolanaKeypair(ethPrivateKey: string): Promise<Keypair> {
   const ethKeyBytes = Buffer.from(ethPrivateKey.replace(/^0x/, ""), "hex");
   const { sk } = getED25519Key(ethKeyBytes as never);
   return Keypair.fromSecretKey(sk);
@@ -14,7 +14,7 @@ async function getKeypairFromProvider(ethProvider: IProvider): Promise<Keypair> 
   const ethPrivateKey = (await ethProvider.request({
     method: "private_key",
   })) as string;
-  return getSolanaKeypair(ethPrivateKey);
+  return await getSolanaKeypair(ethPrivateKey);
 }
 
 /**
@@ -75,7 +75,7 @@ export async function sendSolanaTransaction(ethProvider: IProvider): Promise<str
       lamports: 100000,
     });
     const transaction = new Transaction().add(transferInstruction);
-    transaction.recentBlockhash = (await connection.getRecentBlockhash()).blockhash;
+    transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash;
     transaction.feePayer = keypair.publicKey;
     const signature = await sendAndConfirmTransaction(connection, transaction, [keypair]);
     return signature;
