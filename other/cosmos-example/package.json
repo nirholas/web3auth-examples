@@ -3,19 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@cosmjs/stargate": "0.28.6",
+    "@cosmjs/proto-signing": "^0.39.0",
+    "@cosmjs/stargate": "^0.39.0",
     "@web3auth/modal": "^11.0.2",
-    "object-encode": "1.0.2",
+    "buffer": "^6.0.3",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "buffer": "^6.0.3"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
+    "@vitejs/plugin-react": "^4.7.0",
     "typescript": "^5.7.3",
-    "vite": "^5.4.0"
+    "vite": "^6.4.4"
   },
   "scripts": {
     "start": "vite",
@@ -28,5 +28,9 @@
   "engines": {
     "node": ">=22.12.0",
     "npm": ">=10"
+  },
+  "overrides": {
+    "uuid@>=9.0.0 <11.1.1": "^11.1.1",
+    "ws@>=8.0.0 <8.23.0": "^8.23.0"
   }
 }
