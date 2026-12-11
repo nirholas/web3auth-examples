@@ -18,7 +18,6 @@ export const metadata = {
   description: "Web3Auth NextJS Quick Start",
 };
 
-// eslint-disable-next-line no-undef
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // IMP START - SSR
   const headersList = await headers();
