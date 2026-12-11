@@ -11,7 +11,6 @@ export const metadata = {
   description: "Web3Auth NextJS Server Side Verification Example",
 };
 
-// eslint-disable-next-line no-undef
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
